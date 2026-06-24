@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Simple Rule-Based Chatbot</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f2f8;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #5b21b6, #7c3aed);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    }
+    header .left  { font-size: 1rem; font-weight: 600; opacity: .92; }
+    header .title { font-size: 1.25rem; font-weight: 700; letter-spacing: .5px; }
+    header .right { font-size: 1rem; font-weight: 600; opacity: .92; }
+
+    /* ── Layout ── */
+    main {
+      flex: 1;
+      display: flex;
+      gap: 20px;
+      padding: 24px;
+      max-width: 1100px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* ── Knowledge Panel ── */
+    .panel {
+      width: 260px;
+      flex-shrink: 0;
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px 18px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.08);
+      overflow-y: auto;
+      max-height: calc(100vh - 120px);
+    }
+    .panel h3 {
+      font-size: .85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #7c3aed;
+      margin-bottom: 14px;
+    }
+    .topic-btn {
+      display: block;
+      width: 100%;
+      margin-bottom: 8px;
+      padding: 8px 12px;
+      background: #f3f0ff;
+      border: 1px solid #ddd6fe;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: .88rem;
+      color: #3b0764;
+      text-align: left;
+      transition: background .15s;
+    }
+    .topic-btn:hover { background: #ede9fe; }
+
+    /* ── Chat Window ── */
+    .chat-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.08);
+      overflow: hidden;
+    }
+    .chat-title {
+      background: #7c3aed;
+      color: #fff;
+      padding: 14px 20px;
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #86efac; display:inline-block; }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+      max-height: calc(100vh - 240px);
+    }
+
+    .msg {
+      max-width: 72%;
+      padding: 10px 15px;
+      border-radius: 18px;
+      font-size: .93rem;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .msg.bot {
+      background: #f3f0ff;
+      color: #2d1b69;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .msg.user {
+      background: #7c3aed;
+      color: #fff;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .msg .sender {
+      font-size: .72rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      opacity: .7;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    /* Input row */
+    .input-row {
+      display: flex;
+      padding: 14px 16px;
+      gap: 10px;
+      border-top: 1px solid #ede9fe;
+      background: #fafafe;
+    }
+    #userInput {
+      flex: 1;
+      padding: 10px 16px;
+      border-radius: 24px;
+      border: 1.5px solid #ddd6fe;
+      font-size: .93rem;
+      outline: none;
+      transition: border .2s;
+    }
+    #userInput:focus { border-color: #7c3aed; }
+    #sendBtn {
+      padding: 10px 22px;
+      border-radius: 24px;
+      background: #7c3aed;
+      color: #fff;
+      border: none;
+      font-size: .93rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s;
+    }
+    #sendBtn:hover { background: #6d28d9; }
+
+    /* History strip */
+    .history-strip {
+      padding: 8px 16px;
+      background: #faf5ff;
+      border-top: 1px solid #ede9fe;
+      font-size: .78rem;
+      color: #7c3aed;
+      font-weight: 500;
+    }
+    .history-strip span { opacity: .6; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="left">Debdeep Maitra</div>
+  <div class="title">🤖 Rule-Based Chatbot</div>
+  <div class="right">Syntechxhub</div>
+</header>
+
+<main>
+  <!-- Knowledge Base Panel -->
+  <aside class="panel">
+    <h3>📚 Knowledge Base</h3>
+    <p style="font-size:.8rem;color:#666;margin-bottom:12px;">Click a topic to ask the bot:</p>
+
+    <button class="topic-btn" onclick="askTopic('What is AI?')">What is AI?</button>
+    <button class="topic-btn" onclick="askTopic('What is Machine Learning?')">Machine Learning</button>
+    <button class="topic-btn" onclick="askTopic('What is Deep Learning?')">Deep Learning</button>
+    <button class="topic-btn" onclick="askTopic('What is NLP?')">NLP</button>
+    <button class="topic-btn" onclick="askTopic('What is Python?')">Python</button>
+    <button class="topic-btn" onclick="askTopic('What is a Neural Network?')">Neural Networks</button>
+    <button class="topic-btn" onclick="askTopic('What is Computer Vision?')">Computer Vision</button>
+    <button class="topic-btn" onclick="askTopic('What is Data Science?')">Data Science</button>
+    <button class="topic-btn" onclick="askTopic('help')">Help</button>
+    <button class="topic-btn" onclick="askTopic('joke')">Tell me a joke 😄</button>
+
+    <hr style="margin:16px 0;border:none;border-top:1px solid #ede9fe;">
+    <h3>💬 Intents</h3>
+    <button class="topic-btn" onclick="askTopic('hello')">Greeting</button>
+    <button class="topic-btn" onclick="askTopic('how are you')">Small Talk</button>
+    <button class="topic-btn" onclick="askTopic('what can you do')">Capabilities</button>
+    <button class="topic-btn" onclick="askTopic('bye')">Goodbye</button>
+  </aside>
+
+  <!-- Chat Window -->
+  <div class="chat-wrap">
+    <div class="chat-title">
+      <span class="dot"></span>
+      AI Assistant &nbsp;·&nbsp; <span style="font-weight:400;font-size:.85rem;opacity:.85">Rule-Based + Knowledge Base</span>
+    </div>
+
+    <div id="messages"></div>
+
+    <div class="history-strip" id="historyStrip">
+      <span>Conversation history: </span><span id="historyCount">0 messages</span>
+    </div>
+
+    <div class="input-row">
+      <input id="userInput" type="text" placeholder="Type a message and press Enter…" autocomplete="off" />
+      <button id="sendBtn">Send</button>
+    </div>
+  </div>
+</main>
+
+<script>
+  // ── Knowledge Base ──────────────────────────────────────────
+  const knowledgeBase = {
+    "what is ai": "Artificial Intelligence (AI) is the simulation of human intelligence in machines programmed to think, learn, and solve problems. It covers areas like machine learning, NLP, robotics, and computer vision.",
+    "what is machine learning": "Machine Learning (ML) is a subset of AI where algorithms learn patterns from data to make predictions or decisions without being explicitly programmed for each task.",
+    "what is deep learning": "Deep Learning is a subset of ML that uses multi-layered neural networks (inspired by the human brain) to learn complex representations from large datasets — powering image recognition, voice assistants, and more.",
+    "what is nlp": "Natural Language Processing (NLP) is an AI field focused on enabling computers to understand, interpret, and generate human language — used in chatbots, translation, and sentiment analysis.",
+    "what is python": "Python is a high-level, beginner-friendly programming language widely used in AI, data science, web development, and automation, thanks to its clean syntax and rich ecosystem of libraries like TensorFlow, PyTorch, and scikit-learn.",
+    "what is a neural network": "A Neural Network is a series of interconnected layers of nodes (neurons) inspired by the brain. It learns to map inputs to outputs by adjusting weights during training — the foundation of deep learning.",
+    "what is computer vision": "Computer Vision is an AI field that trains machines to interpret and understand visual data (images and videos), enabling applications like facial recognition, object detection, and autonomous vehicles.",
+    "what is data science": "Data Science combines statistics, programming, and domain knowledge to extract meaningful insights from data. It involves data collection, cleaning, analysis, visualization, and building predictive models.",
+  };
+
+  // ── Intent Rules ────────────────────────────────────────────
+  const rules = [
+    { patterns: [/^hi$|^hello|^hey|^howdy|^greetings/i],
+      responses: ["Hello! 👋 I'm your AI assistant. Ask me anything about AI, ML, or Python!", "Hey there! 😊 How can I help you today?", "Greetings! I'm ready to chat. What's on your mind?"] },
+
+    { patterns: [/how are you|how do you do|how's it going/i],
+      responses: ["I'm doing great, thanks for asking! 😄 What can I help you with?", "Running perfectly on rules and logic! 🤖 What would you like to know?"] },
+
+    { patterns: [/what can you do|your (capabilities|features)|help me/i],
+      responses: ["I can: \n• Answer questions from my knowledge base (AI, ML, Python…)\n• Greet you and do small talk\n• Tell jokes 😄\n• Log our conversation history\n\nJust type or click a topic!"] },
+
+    { patterns: [/^help$/i],
+      responses: ["Sure! You can:\n• Ask AI/ML questions (e.g. 'What is AI?')\n• Say hello or goodbye\n• Ask 'what can you do'\n• Ask for a joke\n• Click any topic in the Knowledge Base panel on the left!"] },
+
+    { patterns: [/tell (me )?a joke|joke|make me laugh|funny/i],
+      responses: [
+        "Why do programmers prefer dark mode? Because light attracts bugs! 🐛😂",
+        "I told an AI a joke. It said: 'Error 404: Humor not found.' 😅",
+        "Why did the neural network break up with the dataset? Because it had too many layers of issues. 😄"
+      ] },
+
+    { patterns: [/bye|goodbye|see you|take care|exit|quit/i],
+      responses: ["Goodbye! 👋 It was great chatting with you.", "See you soon! Keep exploring AI! 🚀", "Bye! Come back anytime you have questions. 😊"] },
+
+    { patterns: [/thank(s| you)|thx/i],
+      responses: ["You're welcome! 😊", "Happy to help!", "Anytime! Feel free to ask more questions."] },
+
+    { patterns: [/who (are|r) you|what are you|your name/i],
+      responses: ["I'm a simple rule-based chatbot built for Project 1 of the AI internship at Syntechxhub. Created by Debdeep Maitra! 🤖"] },
+
+    { patterns: [/what('s| is) your name/i],
+      responses: ["I go by 'AI Assistant'! Built by Debdeep Maitra for Syntechxhub. 🤖"] },
+  ];
+
+  // ── Conversation Log ────────────────────────────────────────
+  const conversationHistory = [];
+
+  function addToHistory(sender, text) {
+    conversationHistory.push({ sender, text, time: new Date().toLocaleTimeString() });
+    document.getElementById('historyCount').textContent = conversationHistory.length + ' messages';
+  }
+
+  // ── Core Response Engine ────────────────────────────────────
+  function getBotResponse(input) {
+    const clean = input.trim().toLowerCase();
+
+    // Check knowledge base first
+    for (const [key, value] of Object.entries(knowledgeBase)) {
+      if (clean.includes(key) || key.includes(clean)) return value;
+    }
+
+    // Check intent rules
+    for (const rule of rules) {
+      for (const pattern of rule.patterns) {
+        if (pattern.test(clean)) {
+          const arr = rule.responses;
+          return arr[Math.floor(Math.random() * arr.length)];
+        }
+      }
+    }
+
+    // Fallback
+    const fallbacks = [
+      "Hmm, I don't have a rule for that yet. Try asking about AI, ML, Deep Learning, NLP, or Python! 🤔",
+      "I'm not sure about that one. Try clicking a topic from the Knowledge Base on the left! 📚",
+      "That's outside my current rule set. Ask me something about Artificial Intelligence or Machine Learning! 🧠"
+    ];
+    return fallbacks[Math.floor(Math.random() * fallbacks.length)];
+  }
+
+  // ── Render Message ──────────────────────────────────────────
+  function appendMessage(sender, text) {
+    const wrap = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.className = 'msg ' + (sender === 'You' ? 'user' : 'bot');
+    div.innerHTML = `<div class="sender">${sender}</div>${text.replace(/\n/g, '<br>')}`;
+    wrap.appendChild(div);
+    wrap.scrollTop = wrap.scrollHeight;
+    addToHistory(sender, text);
+  }
+
+  // ── Send Handler ────────────────────────────────────────────
+  function handleSend() {
+    const input = document.getElementById('userInput');
+    const text = input.value.trim();
+    if (!text) return;
+    appendMessage('You', text);
+    input.value = '';
+    setTimeout(() => appendMessage('Bot', getBotResponse(text)), 350);
+  }
+
+  function askTopic(q) {
+    document.getElementById('userInput').value = q;
+    handleSend();
+  }
+
+  document.getElementById('sendBtn').addEventListener('click', handleSend);
+  document.getElementById('userInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleSend();
+  });
+
+  // ── Welcome Message ─────────────────────────────────────────
+  window.onload = () => {
+    appendMessage('Bot', "Welcome! 👋 I'm a rule-based AI chatbot. Ask me about AI, Machine Learning, Python, NLP, and more — or try the topics on the left!");
+  };
+</script>
+</body>
+</html>
